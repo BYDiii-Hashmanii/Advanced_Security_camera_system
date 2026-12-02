@@ -1,0 +1,25 @@
+# Dependencies, caches, and build output
+node_modules/
+.angular/
+dist/
+coverage/
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local environment and database files
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# Local enrollment records and biometric templates
+people_db.json
+enrolled_faces/
+
+# Workspace-specific editor state
+/.vscode/
