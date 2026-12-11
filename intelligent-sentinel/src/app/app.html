@@ -20,8 +20,9 @@
           </div>
         </div>
         <span class="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#111E38] border border-slate-700/80 text-xs text-slate-300">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          SENTINEL AI • ONLINE
+          <span class="w-2 h-2 rounded-full" [class.bg-emerald-400]="serverOnline()"
+                [class.bg-slate-400]="!serverOnline()"></span>
+          {{ serverOnline() === null ? 'Checking local server' : serverOnline() ? 'Local server connected' : 'Local server unavailable' }}
         </span>
       </div>
 
@@ -45,9 +46,9 @@
           </div>
 
           <div class="mt-5 w-full flex items-center justify-between text-xs font-mono text-slate-300 border-t border-slate-800 pt-3">
-            <span class="text-[#4FC3F7]">ID: #SCAN-01</span>
+            <span class="text-[#4FC3F7]">SENTINEL</span>
             <span class="flex items-center gap-1.5 text-emerald-400">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> 98.4% MATCH
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> DEVICE SIGN-IN
             </span>
           </div>
         </div>
@@ -62,15 +63,21 @@
 
       <div class="relative z-10 hidden lg:flex items-center justify-between text-xs text-slate-400 border-t border-slate-800/80 pt-4">
         <span class="flex items-center gap-2 text-slate-300 font-medium">
-          <span class="text-[#4FC3F7]">🛡</span> Secure Access Only • AES-256 Encrypted
+          <span class="text-[#4FC3F7]">🛡</span> Local processing and storage
         </span>
-        <span>Build 89.21</span>
       </div>
     </div>
 
     <!-- Right Auth Form Panel -->
     <div class="flex-1 flex items-center justify-center p-6 sm:p-10 lg:p-16">
       <div class="w-full max-w-md space-y-6">
+        @if (authErrors().length) {
+          <div role="alert" class="rounded-xl border border-red-400/50 bg-red-950/60 px-4 py-3 text-sm text-red-100">
+            <ul class="list-disc space-y-1 pl-4">
+              @for (message of authErrors(); track message) { <li>{{ message }}</li> }
+            </ul>
+          </div>
+        }
 
         <!-- LOGIN VIEW -->
         @if (activeScreen() === 'login') {
@@ -88,9 +95,10 @@
             </button>
           </div>
 
+          @if (toastMessage()) { <p role="status" class="text-sm text-[#9ADAF4]">{{ toastMessage() }}</p> }
           <form (ngSubmit)="loginAdmin()" class="space-y-4">
             <div>
-              <label class="block text-xs font-medium text-slate-400 mb-1.5">Email or Username</label>
+              <label class="block text-xs font-medium text-slate-400 mb-1.5">Email or Phone</label>
               <div class="relative">
                 <span class="absolute inset-y-0 left-3.5 flex items-center text-slate-400 text-sm">✉</span>
                 <input type="text" [(ngModel)]="loginEmail" name="loginEmail" placeholder="admin@security.com"
@@ -112,7 +120,7 @@
 
             <div class="flex items-center justify-between text-xs sm:text-sm">
               <label class="flex items-center gap-2 text-slate-300 cursor-pointer">
-                <input type="checkbox" checked class="rounded border-slate-600 bg-[#111E38] text-[#1F5FBF] focus:ring-0" />
+                <input type="checkbox" [(ngModel)]="rememberLogin" name="rememberLogin" class="rounded border-slate-600 bg-[#111E38] text-[#1F5FBF]" />
                 Remember me
               </label>
               <button type="button" (click)="navigate('recovery')" class="text-[#4FC3F7] hover:underline font-medium cursor-pointer">
@@ -127,6 +135,7 @@
             </button>
           </form>
 
+          <button (click)="signInWithPasskey()" class="w-full py-2 text-sm font-semibold text-[#4FC3F7]">Sign in with a device passkey</button>
           <p class="text-center text-xs text-slate-400 pt-2 flex items-center justify-center gap-1.5">
             <span class="text-[#4FC3F7]">🛡</span> Secure Access Only
           </p>
@@ -145,42 +154,40 @@
 
           <div>
             <h1 class="font-display text-2xl font-bold text-white">Create Your Account</h1>
-            <p class="text-sm text-slate-400 mt-1">Join us to manage people, facial telemetry, and security records.</p>
+            <p class="text-sm text-slate-400 mt-1">{{ needsAdmin() ? 'Set up the administrator account on this computer.' : 'Use your invitation to open a local alert inbox.' }}</p>
           </div>
 
-          <form (ngSubmit)="loginAdmin()" class="space-y-3.5">
-            <input type="text" placeholder="Full Name (e.g. Ali Raza)" class="w-full px-4 py-3 rounded-xl bg-[#111E38] border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#4FC3F7]" />
-            <input type="email" placeholder="Email Address" class="w-full px-4 py-3 rounded-xl bg-[#111E38] border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#4FC3F7]" />
-            <input type="tel" placeholder="Phone Number (+92 300 1234567)" class="w-full px-4 py-3 rounded-xl bg-[#111E38] border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#4FC3F7]" />
+          @if (toastMessage()) { <p role="status" class="text-sm text-[#9ADAF4]">{{ toastMessage() }}</p> }
+          @if (signupComplete()) {
+            <div class="p-4 rounded-xl bg-[#111E38] text-slate-200 space-y-3">
+              <p class="text-sm">Save this recovery code privately. It is needed if you forget your password.</p>
+              <code class="block break-all select-all text-[#4FC3F7]">{{ newRecoveryCode() }}</code>
+              <button (click)="finishSignup()" class="font-semibold text-[#4FC3F7]">Continue to console</button>
+            </div>
+          } @else {
+          <form (ngSubmit)="registerAccount()" class="space-y-3.5">
+            <input type="text" [(ngModel)]="signupName" name="signupName" placeholder="Full Name (e.g. Ali Raza)" class="w-full px-4 py-3 rounded-xl bg-[#111E38] border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#4FC3F7]" />
+            <input type="email" [(ngModel)]="signupEmail" name="signupEmail" placeholder="Email Address" class="w-full px-4 py-3 rounded-xl bg-[#111E38] border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#4FC3F7]" />
+            <input type="tel" [(ngModel)]="signupPhone" name="signupPhone" placeholder="Phone Number (+92 300 1234567)" class="w-full px-4 py-3 rounded-xl bg-[#111E38] border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#4FC3F7]" />
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input type="password" placeholder="Password" class="w-full px-4 py-3 rounded-xl bg-[#111E38] border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#4FC3F7]" />
-              <input type="password" placeholder="Confirm Password" class="w-full px-4 py-3 rounded-xl bg-[#111E38] border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#4FC3F7]" />
+              <input type="password" [(ngModel)]="signupPassword" name="signupPassword" autocomplete="new-password" aria-label="Password" aria-describedby="signup-password-hint" placeholder="Password" class="w-full px-4 py-3 rounded-xl bg-[#111E38] border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#4FC3F7]" />
+              <input type="password" [(ngModel)]="signupConfirm" name="signupConfirm" autocomplete="new-password" aria-label="Confirm password" placeholder="Confirm Password" class="w-full px-4 py-3 rounded-xl bg-[#111E38] border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-[#4FC3F7]" />
             </div>
+            <p id="signup-password-hint" class="text-xs text-slate-400">Use at least 10 characters for your password.</p>
 
-            <div class="p-3.5 rounded-xl border border-dashed border-slate-600 bg-[#111E38]/70 flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <div class="w-11 h-11 rounded-xl border border-[#4FC3F7]/50 bg-[#0D1A33] flex items-center justify-center text-[#4FC3F7]">
-                  👤
-                </div>
-                <div>
-                  <p class="text-sm font-semibold text-white">Upload Face Biometrics</p>
-                  <p class="text-xs text-slate-400">Optional for instant facial identification</p>
-                </div>
-              </div>
-              <button type="button" (click)="triggerToast('Biometric sample vector attached')" class="px-3 py-1.5 rounded-lg bg-[#1F5FBF]/20 text-[#4FC3F7] border border-[#1F5FBF]/50 text-xs font-semibold hover:bg-[#1F5FBF] hover:text-white transition cursor-pointer">
-                + Add
-              </button>
-            </div>
-
+            @if (!needsAdmin()) {
+              <input type="text" [(ngModel)]="signupInvite" name="signupInvite" placeholder="Invitation code"
+                     class="w-full px-4 py-3 rounded-xl bg-[#111E38] border border-slate-700 text-white text-sm" />
+            }
             <label class="flex items-center gap-2 text-xs text-slate-300">
-              <input type="checkbox" checked class="rounded border-slate-600 bg-[#111E38] text-[#1F5FBF]" />
-              I agree to the <span class="text-[#4FC3F7] underline">Terms of Service</span> and <span class="text-[#4FC3F7] underline">Privacy Policy</span>
+              <input type="checkbox" [(ngModel)]="signupConsent" name="signupConsent" />
+              I understand that this account is stored on the local Sentinel server.
             </label>
-
-            <button type="submit" class="w-full py-3.5 rounded-xl bg-[#1F5FBF] hover:bg-blue-600 text-white font-semibold text-sm shadow-lg shadow-blue-600/30 transition cursor-pointer">
-              Sign Up →
+            <button type="submit" [disabled]="signupPending()" [attr.aria-busy]="signupPending()" class="w-full py-3.5 rounded-xl bg-[#1F5FBF] hover:bg-blue-600 text-white font-semibold text-sm shadow-lg shadow-blue-600/30 transition cursor-pointer">
+              {{ signupPending() ? 'Creating account…' : 'Sign Up →' }}
             </button>
           </form>
+          }
 
           <p class="text-center text-xs text-slate-400">
             Already have an account? <button (click)="navigate('login')" class="text-[#4FC3F7] font-semibold hover:underline cursor-pointer">Login</button>
@@ -199,7 +206,7 @@
             </span>
             <h1 class="font-display text-2xl font-bold text-white">Password Recovery</h1>
             <p class="text-sm text-slate-400 mt-1">
-              Enter your terminal identity credential. We will transmit an encrypted 6-digit cryptographic verification key.
+              Enter the recovery code you saved when creating your account. Recovery works locally.
             </p>
           </div>
 
@@ -224,33 +231,21 @@
               </span>
             </div>
 
-            @if (recoveryMode() === 'email') {
-              <input type="email" value="admin@security.com" class="w-full px-4 py-3 rounded-xl bg-[#0B1426] border border-slate-700 text-white text-sm focus:outline-none focus:border-[#4FC3F7]" />
-            } @else {
-              <input type="tel" value="+92 300 1234567" class="w-full px-4 py-3 rounded-xl bg-[#0B1426] border border-slate-700 text-white text-sm focus:outline-none focus:border-[#4FC3F7]" />
+            <form (ngSubmit)="recoverAccount()" class="space-y-3">
+              <input [type]="recoveryMode() === 'email' ? 'email' : 'tel'" [(ngModel)]="recoveryIdentity" name="identity"
+                     [placeholder]="recoveryMode() === 'email' ? 'Account email' : 'Account phone'"
+                     class="w-full px-4 py-3 rounded-xl bg-[#0B1426] border border-slate-700 text-white text-sm" />
+              <input [(ngModel)]="recoveryInput" name="recoveryCode" placeholder="Saved recovery code"
+                     class="w-full px-4 py-3 rounded-xl bg-[#0B1426] border border-slate-700 text-white text-sm" />
+              <input type="password" [(ngModel)]="recoveryPassword" name="newPassword" placeholder="New password"
+                     class="w-full px-4 py-3 rounded-xl bg-[#0B1426] border border-slate-700 text-white text-sm" />
+              <button type="submit" class="w-full py-3 rounded-xl bg-[#1F5FBF] text-white font-semibold">Reset password</button>
+            </form>
+            @if (toastMessage()) { <p role="status" class="text-sm text-[#9ADAF4]">{{ toastMessage() }}</p> }
+            @if (newRecoveryCode()) {
+              <p class="text-sm text-white">Password updated. Save your new recovery code.</p>
+              <code class="block break-all select-all text-[#4FC3F7]">{{ newRecoveryCode() }}</code>
             }
-
-            <button (click)="triggerToast('Encrypted 6-digit verification code sent!')"
-                    class="w-full py-3.5 rounded-xl bg-[#1F5FBF] hover:bg-blue-600 text-white font-semibold text-sm shadow-lg shadow-blue-600/30 transition cursor-pointer">
-              Send Verification Code →
-            </button>
-          </div>
-
-          <div class="space-y-2">
-            <div class="flex items-center justify-between text-xs">
-              <span class="text-slate-400">Alternative Clearance Methods</span>
-              <span class="text-[#4FC3F7] font-medium">Air-Gapped Ops</span>
-            </div>
-            <button (click)="loginAdmin()" class="w-full p-3.5 rounded-xl bg-[#111E38] hover:bg-[#162647] border border-slate-800 flex items-center justify-between text-left transition cursor-pointer">
-              <div class="flex items-center gap-3">
-                <span class="w-10 h-10 rounded-xl bg-[#1F5FBF]/20 text-[#4FC3F7] flex items-center justify-center text-lg">😊</span>
-                <div>
-                  <p class="text-sm font-semibold text-white">Biometric Face Check</p>
-                  <p class="text-xs text-slate-400">Instant identity match via Sentinel Vision Node</p>
-                </div>
-              </div>
-              <span class="text-slate-400">›</span>
-            </button>
           </div>
         }
 
@@ -295,13 +290,14 @@
               <p class="font-display font-bold text-sm text-slate-900 truncate">{{ adminName() }}</p>
               <span class="text-blue-600 text-xs">✔</span>
             </div>
-            <p class="text-xs text-slate-500 truncate">Chief Security Officer</p>
-            <span class="inline-block mt-1 px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold tracking-wider">ADMIN</span>
+            <p class="text-xs text-slate-500 truncate">{{ account()?.email }}</p>
+            <span class="inline-block mt-1 px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold tracking-wider"> {{ isAdmin() ? 'ADMIN' : 'RECIPIENT' }} </span>
           </div>
         </div>
 
         <!-- Navigation Links -->
         <nav class="space-y-1.5">
+          @if (isAdmin()) {
           <button (click)="navigate('dashboard')"
                   [class]="activeScreen() === 'dashboard' ? 'bg-blue-50 text-[#1F5FBF] font-bold' : 'text-slate-600 hover:bg-slate-50 font-medium'"
                   class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm transition cursor-pointer">
@@ -313,7 +309,7 @@
                   [class]="activeScreen() === 'live' ? 'bg-blue-50 text-[#1F5FBF] font-bold' : 'text-slate-600 hover:bg-slate-50 font-medium'"
                   class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm transition cursor-pointer">
             <span class="flex items-center gap-3"><span>📹</span> Surveillance Feeds</span>
-            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-semibold">{{ cameras().length }} Online</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-semibold">{{ cameras().length }} Cameras</span>
           </button>
 
           <button (click)="navigate('records')"
@@ -327,9 +323,10 @@
                   [class]="activeScreen() === 'unknowns' ? 'bg-blue-50 text-[#1F5FBF] font-bold' : 'text-slate-600 hover:bg-slate-50 font-medium'"
                   class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm transition cursor-pointer">
             <span class="flex items-center gap-3"><span>🕵️</span> Unknown Triage</span>
-            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold">20</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold">{{ overview().unknown }}</span>
           </button>
 
+          }
           <button (click)="navigate('notifications')"
                   [class]="activeScreen() === 'notifications' ? 'bg-blue-50 text-[#1F5FBF] font-bold' : 'text-slate-600 hover:bg-slate-50 font-medium'"
                   class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm transition cursor-pointer">
@@ -349,11 +346,10 @@
       </div>
 
       <div class="p-4 border-t border-slate-100 space-y-2.5">
-        <button (click)="navigate('login')" class="w-full py-2.5 px-4 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-sm flex items-center justify-between transition cursor-pointer">
+        <button (click)="signOut()" class="w-full py-2.5 px-4 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-sm flex items-center justify-between transition cursor-pointer">
           <span>🚪 Log Out</span>
           <span>→</span>
         </button>
-        <p class="text-center text-[10px] text-slate-400">Sentinel Identity OS • Build 89.21</p>
       </div>
     </aside>
 
@@ -373,9 +369,12 @@
         </div>
 
         <div class="flex items-center gap-2.5 sm:gap-3">
+          @if (alarmTriggered()) {
+            <button (click)="toggleAlarm()" class="px-2 py-1 rounded bg-red-600 text-white text-xs font-semibold">Stop local alarm</button>
+          }
           <button (click)="navigate('notifications')" class="relative p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
             🔔
-            <span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white"></span>
+            @if (unreadAlerts()) { <span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white"></span> }
           </button>
           <button (click)="navigate('account-settings')" class="w-9 h-9 rounded-full overflow-hidden border border-blue-200 cursor-pointer shrink-0">
             <img [src]="adminAvatar()" [alt]="adminName()" class="w-full h-full object-cover" />
@@ -385,8 +384,9 @@
 
       <!-- Toast Notification Banner -->
       @if (toastMessage()) {
-        <div class="mx-4 sm:mx-8 mt-4 p-3.5 rounded-xl bg-[#142A4D] text-white text-xs sm:text-sm font-medium flex items-center justify-between shadow-lg">
-          <span>✅ {{ toastMessage() }}</span>
+        <div [attr.role]="toastIsError() ? 'alert' : 'status'" [class.bg-red-900]="toastIsError()"
+             class="mx-4 sm:mx-8 mt-4 p-3.5 rounded-xl bg-[#142A4D] text-white text-xs sm:text-sm font-medium flex items-center justify-between shadow-lg">
+          <span>{{ toastMessage() }}</span>
           <button (click)="toastMessage.set('')" class="text-slate-300 hover:text-white cursor-pointer">✕</button>
         </div>
       }
@@ -400,25 +400,25 @@
             <div (click)="navigate('records')" class="p-5 rounded-2xl bg-[#1F5FBF] text-white shadow-md shadow-blue-600/20 cursor-pointer hover:scale-[1.01] transition">
               <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center mb-3">👤</div>
               <p class="text-xs text-blue-100 font-medium">Total People</p>
-              <p class="font-display text-3xl font-extrabold mt-1">152</p>
+              <p class="font-display text-3xl font-extrabold mt-1">{{ overview().total }}</p>
             </div>
 
             <div (click)="navigate('records')" class="p-5 rounded-2xl bg-[#27AE60] text-white shadow-md shadow-emerald-600/20 cursor-pointer hover:scale-[1.01] transition">
               <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center mb-3">✔</div>
               <p class="text-xs text-emerald-100 font-medium">Known People</p>
-              <p class="font-display text-3xl font-extrabold mt-1">118</p>
+              <p class="font-display text-3xl font-extrabold mt-1">{{ overview().known }}</p>
             </div>
 
             <div (click)="navigate('unknowns')" class="p-5 rounded-2xl bg-[#F39C12] text-white shadow-md shadow-amber-500/20 cursor-pointer hover:scale-[1.01] transition">
               <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center mb-3">?</div>
               <p class="text-xs text-amber-100 font-medium">Unknown Person</p>
-              <p class="font-display text-3xl font-extrabold mt-1">20</p>
+              <p class="font-display text-3xl font-extrabold mt-1">{{ overview().unknown }}</p>
             </div>
 
             <div (click)="navigate('records')" class="p-5 rounded-2xl bg-[#7D4CDB] text-white shadow-md shadow-purple-600/20 cursor-pointer hover:scale-[1.01] transition">
               <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center mb-3">🔒</div>
               <p class="text-xs text-purple-100 font-medium">Known But Restricted</p>
-              <p class="font-display text-3xl font-extrabold mt-1">6</p>
+              <p class="font-display text-3xl font-extrabold mt-1">{{ overview().restricted }}</p>
             </div>
           </div>
 
@@ -426,7 +426,7 @@
             <div class="lg:col-span-5 space-y-3">
               <h2 class="font-display font-bold text-base text-slate-900">Quick Actions</h2>
               <div class="grid grid-cols-2 gap-3.5">
-                <button (click)="navigate('add-person')" class="p-5 rounded-2xl bg-emerald-50/90 hover:bg-emerald-100/80 border border-emerald-200/70 flex flex-col items-center justify-center gap-2.5 transition cursor-pointer">
+                <button (click)="openPersonForm()" class="p-5 rounded-2xl bg-emerald-50/90 hover:bg-emerald-100/80 border border-emerald-200/70 flex flex-col items-center justify-center gap-2.5 transition cursor-pointer">
                   <span class="w-11 h-11 rounded-xl bg-emerald-200/70 text-emerald-800 flex items-center justify-center text-lg">👤+</span>
                   <span class="text-sm font-bold text-slate-800">Add Person</span>
                 </button>
@@ -459,38 +459,14 @@
               </div>
 
               <div class="bg-white rounded-2xl border border-slate-200/80 divide-y divide-slate-100 shadow-xs">
-                <div (click)="viewPerson(people()[0])" class="p-4 flex items-center justify-between hover:bg-slate-50 cursor-pointer transition">
-                  <div class="flex items-center gap-3.5">
-                    <span class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">👤+</span>
-                    <div>
-                      <p class="text-sm font-bold text-slate-900">New person added</p>
-                      <p class="text-xs text-slate-500">Ali Khan • ID: 00123</p>
-                    </div>
-                  </div>
-                  <span class="text-xs text-slate-400">1m ago</span>
-                </div>
-
-                <div (click)="viewPerson(people()[4])" class="p-4 flex items-center justify-between hover:bg-slate-50 cursor-pointer transition">
-                  <div class="flex items-center gap-3.5">
-                    <span class="w-10 h-10 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center font-bold">🔒</span>
-                    <div>
-                      <p class="text-sm font-bold text-slate-900">Known but restricted flagged</p>
-                      <p class="text-xs text-slate-500">Usman Tariq • Perimeter Watch Active</p>
-                    </div>
-                  </div>
-                  <span class="text-xs text-slate-400">16m ago</span>
-                </div>
-
-                <div (click)="navigate('unknowns')" class="p-4 flex items-center justify-between hover:bg-slate-50 cursor-pointer transition">
-                  <div class="flex items-center gap-3.5">
-                    <span class="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center font-bold">⚠</span>
-                    <div>
-                      <p class="text-sm font-bold text-slate-900">Unknown person detected</p>
-                      <p class="text-xs text-slate-500">Front Camera #1 • Unmatched Vector</p>
-                    </div>
-                  </div>
-                  <span class="text-xs text-slate-400">18m ago</span>
-                </div>
+                @for (person of people().slice(0, 3); track person.id) {
+                  <button (click)="viewPerson(person)" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50">
+                    <span class="text-sm font-bold text-slate-900">{{ person.name }}</span>
+                    <span class="text-xs text-slate-500">{{ person.status }}</span>
+                  </button>
+                } @empty {
+                  <p class="p-4 text-sm text-slate-500">No people enrolled yet.</p>
+                }
               </div>
             </div>
           </div>
@@ -502,27 +478,30 @@
             <div class="xl:col-span-8 space-y-5">
               <div class="relative rounded-2xl overflow-hidden bg-[#091224] border border-slate-800 shadow-xl aspect-video">
                 <video #webcamVideo autoplay playsinline muted
-                       [class.hidden]="!webcamActive()"
-                       class="w-full h-full object-cover"></video>
-
-                @if (!webcamActive()) {
-                  <img src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1200&q=80"
+                       [class.hidden]="!webcamActive() || serverFeedActive()"
                        [style.transform]="zoomedIn() ? 'scale(1.25)' : 'scale(1)'"
-                       alt="Live CCTV Feed"
-                       class="w-full h-full object-cover opacity-80 transition-transform duration-300" />
+                       class="w-full h-full object-contain"></video>
+
+                <canvas #overlayCanvas [style.transform]="zoomedIn() ? 'scale(1.25)' : 'scale(1)'" class="absolute inset-0 w-full h-full object-contain pointer-events-none"></canvas>
+                @if (serverFeedActive()) {
+                  <img [src]="serverFeedUrl()" [style.transform]="zoomedIn() ? 'scale(1.25)' : 'scale(1)'"
+                       alt="Server camera feed" class="absolute inset-0 w-full h-full object-contain" />
                 }
 
-                <canvas #overlayCanvas class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
-
+                @if (tracePerson(); as tracked) {
+                  <button (click)="tracePerson.set(null)" class="absolute bottom-14 left-3 rounded bg-slate-900 px-2 py-1 text-xs text-white">
+                    Tracking {{ tracked.name }} · Clear
+                  </button>
+                }
                 <div class="absolute top-3 inset-x-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div class="px-3 py-1.5 rounded-lg bg-slate-950/80 text-white font-mono border border-slate-700">
-                    {{ selectedCamera().id }} • {{ webcamActive() ? 'AI STREAM ACTIVE' : (selectedCamera().name | uppercase) }}
+                    {{ selectedCamera().id }} • {{ serverFeedActive() ? selectedCamera().status : (webcamActive() ? (detectorConnected() ? 'AI STREAM ACTIVE' : 'LOCAL VIDEO') : (selectedCamera().name | uppercase)) }}
                   </div>
 
                   <div class="flex items-center gap-2">
                     <button (click)="toggleWebcam()"
                             class="px-3.5 py-1.5 rounded-lg bg-[#1F5FBF] hover:bg-blue-600 text-white font-bold shadow cursor-pointer">
-                      {{ webcamActive() ? '⏹ Stop Feed' : '📷 Start Webcam' }}
+                      {{ webcamActive() ? '⏹ Stop Feed' : (selectedCamera().serverCamera ? '📷 View Server Camera' : '📷 Start Webcam') }}
                     </button>
 
                     <label class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow cursor-pointer">
@@ -533,29 +512,37 @@
                 </div>
 
                 @if (!webcamActive()) {
-                  <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div class="w-36 h-44 sm:w-44 sm:h-52 border-2 border-[#4FC3F7] rounded-xl relative bg-[#4FC3F7]/5">
-                      <span class="absolute -top-6 left-0 px-2 py-0.5 rounded bg-[#1F5FBF] text-white text-[11px] font-semibold whitespace-nowrap">
-                        {{ selectedCamera().detectedSubject || 'Sara Ahmed • 98.4% Match' }}
-                      </span>
-                    </div>
+                  <div class="absolute inset-0 grid place-items-center pointer-events-none text-sm text-white">
+                    Start the local webcam or choose a test video.
                   </div>
                 }
-
                 <div class="absolute bottom-3 inset-x-3 flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2">
-                    <button (click)="triggerToast('Two-way intercom audio active')" class="w-10 h-10 rounded-full bg-slate-950/80 text-white hover:bg-slate-800 border border-slate-700 flex items-center justify-center cursor-pointer">🎙</button>
-                    <button (click)="triggerToast('High-res forensic frame snapshot saved')" class="w-10 h-10 rounded-full bg-slate-950/80 text-white hover:bg-slate-800 border border-slate-700 flex items-center justify-center cursor-pointer">📷</button>
+                    <button (click)="toggleIntercom()" [attr.aria-pressed]="intercomActive()" [title]="intercomActive() ? 'Stop intercom' : 'Start intercom'" class="w-10 h-10 rounded-full bg-slate-950/80 text-white hover:bg-slate-800 border border-slate-700 flex items-center justify-center cursor-pointer">🎙</button>
+                    <button (click)="saveSnapshot()" class="w-10 h-10 rounded-full bg-slate-950/80 text-white hover:bg-slate-800 border border-slate-700 flex items-center justify-center cursor-pointer">📷</button>
                     <button (click)="zoomedIn.set(!zoomedIn())" class="w-10 h-10 rounded-full bg-slate-950/80 text-white hover:bg-slate-800 border border-slate-700 flex items-center justify-center cursor-pointer">🔍</button>
                   </div>
 
-                  <button (click)="alarmTriggered.set(!alarmTriggered()); triggerToast(alarmTriggered() ? 'PERIMETER SIREN ALARM ACTIVATED!' : 'Perimeter alarm disarmed')"
+                  <button (click)="toggleAlarm()"
                           [class]="alarmTriggered() ? 'bg-red-700 ring-4 ring-red-500/50 animate-pulse' : 'bg-red-600 hover:bg-red-700'"
                           class="px-5 py-2.5 rounded-full text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-lg cursor-pointer transition">
                     🔔 {{ alarmTriggered() ? 'ALARM ACTIVE' : 'Alarm' }}
                   </button>
                 </div>
               </div>
+
+              @if (webcamActive() && !serverFeedActive()) {
+                @if (detectorError(); as error) {
+                  <p role="alert" class="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">{{ error }}</p>
+                } @else {
+                  @if (detectorStatus(); as status) {
+                    <p role="status" class="rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-700">{{ status }}</p>
+                  }
+                }
+                @if (detectorWarning(); as warning) {
+                  <p role="status" class="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">{{ warning }}</p>
+                }
+              }
 
               <!-- Camera Locations + Add Camera Icon Button -->
               <div class="space-y-3">
@@ -580,22 +567,28 @@
                 <!-- Special Person Alert Rule Bar -->
                 <div class="p-3.5 rounded-2xl bg-indigo-50/80 border border-indigo-200/80 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                   <span class="text-xs font-bold text-indigo-900 whitespace-nowrap">🎯 Special Person Alert:</span>
-                  <input type="text" [ngModel]="watchTargetName()" (ngModelChange)="watchTargetName.set($event)"
-                         placeholder="Person name to watch (e.g. Sajeel)"
-                         class="flex-1 px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs focus:outline-none focus:border-[#1F5FBF]" />
-                  <input type="text" [ngModel]="watchRecipient()" (ngModelChange)="watchRecipient.set($event)"
-                         placeholder="Send alert to (Name / Email / Phone)"
-                         class="flex-1 px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs focus:outline-none focus:border-[#1F5FBF]" />
+                  <select aria-label="Person to watch" [ngModel]="watchTargetId()" (ngModelChange)="watchTargetId.set($event)"
+                          class="flex-1 px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs">
+                    <option value="">Select an enrolled person</option>
+                    @for (person of people(); track person.id) {
+                      <option [value]="person.id">{{ person.name }} ({{ person.id }})</option>
+                    }
+                  </select>
+                  <input type="text" aria-label="Alert recipient" [ngModel]="watchRecipient()" (ngModelChange)="watchRecipient.set($event)"
+                         placeholder="Recipient name"
+                         class="flex-1 px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs" />
+                  <button (click)="saveWatchRule()" [disabled]="!watchTargetId() || !watchRecipient().trim()"
+                          class="px-3 py-2 rounded-xl bg-indigo-700 text-white text-xs disabled:opacity-50">Save alert rule</button>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                   @for (cam of filteredCameras(); track cam.id) {
-                    <div (click)="selectedCamera.set(cam)"
+                    <div (click)="selectCamera(cam)"
                          [class]="selectedCamera().id === cam.id ? 'border-2 border-[#1F5FBF] ring-2 ring-blue-500/20' : 'border border-slate-200'"
                          class="bg-white rounded-2xl p-3 cursor-pointer hover:shadow-md transition relative">
                       <div class="h-24 rounded-xl bg-[#101C33] text-white p-2.5 flex flex-col justify-between relative overflow-hidden">
                         <div class="flex items-center justify-between text-[10px]">
-                          <span class="px-2 py-0.5 rounded bg-[#1F5FBF] font-bold">{{ selectedCamera().id === cam.id ? 'ACTIVE FEED' : cam.id }}</span>
+                          <span class="px-2 py-0.5 rounded bg-[#1F5FBF] font-bold">{{ selectedCamera().id === cam.id && webcamActive() ? 'ACTIVE FEED' : cam.id }}</span>
                           <div class="flex items-center gap-1">
                             <span class="px-1.5 py-0.5 rounded bg-black/50">{{ cam.resolution }}</span>
                             @if (cameras().length > 1) {
@@ -610,7 +603,7 @@
                         <p class="font-bold text-sm text-slate-900">{{ cam.name }}</p>
                         <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">{{ cam.location }}</span>
                       </div>
-                      <p [class]="cam.online ? 'text-emerald-600' : 'text-slate-400'" class="text-xs font-medium">{{ cam.status }}</p>
+                      <p class="text-xs font-medium text-slate-500">{{ webcamActive() && selectedCamera().id === cam.id ? 'In use' : cam.status }}</p>
                     </div>
                   }
                 </div>
@@ -620,42 +613,24 @@
             <div class="xl:col-span-4 space-y-3">
               <div class="flex items-center justify-between">
                 <h3 class="font-display font-bold text-base text-slate-900">Recent Detection Events</h3>
-                <button (click)="navigate('notifications')" class="text-xs font-bold text-[#1F5FBF] hover:underline cursor-pointer">View All</button>
+                <button (click)="showAllSightings.set(!showAllSightings())"
+                        class="text-xs font-bold text-[#1F5FBF] hover:underline cursor-pointer">
+                  {{ showAllSightings() ? 'Show Fewer' : 'View All' }}
+                </button>
               </div>
 
               <div class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">
-                <div class="p-4 flex items-center justify-between">
-                  <div class="flex items-center gap-3">
-                    <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">👤+</span>
+                @for (event of recentSightings().slice(0, showAllSightings() ? 30 : 3); track event.id) {
+                  <button (click)="openSighting(event)" class="w-full text-left p-4 flex items-center justify-between gap-2 hover:bg-slate-50">
                     <div>
-                      <p class="text-sm font-bold text-slate-900">Sara Ahmed identified</p>
-                      <p class="text-xs text-slate-500">Cam 01 • Main Entrance</p>
+                      <p class="text-sm font-bold text-slate-900">{{ event.label }}</p>
+                      <p class="text-xs text-slate-500">{{ event.camera }} · {{ event.time | date:'shortTime' }}</p>
                     </div>
-                  </div>
-                  <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">Known</span>
-                </div>
-
-                <div class="p-4 flex items-center justify-between">
-                  <div class="flex items-center gap-3">
-                    <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">👤</span>
-                    <div>
-                      <p class="text-sm font-bold text-slate-900">Unidentified Person scanned</p>
-                      <p class="text-xs text-slate-500">Cam 01 • Main Entrance</p>
-                    </div>
-                  </div>
-                  <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-[11px] font-bold">Unknown</span>
-                </div>
-
-                <div class="p-4 flex items-center justify-between">
-                  <div class="flex items-center gap-3">
-                    <span class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">🏡</span>
-                    <div>
-                      <p class="text-sm font-bold text-slate-900">Bilal Ahmed entered</p>
-                      <p class="text-xs text-slate-500">Cam 01 • Main Entrance</p>
-                    </div>
-                  </div>
-                  <span class="px-2.5 py-1 rounded-full bg-teal-100 text-teal-700 text-[11px] font-bold">Family Member</span>
-                </div>
+                    <span class="px-2 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">{{ event.status }}</span>
+                  </button>
+                } @empty {
+                  <p class="text-sm text-slate-500 p-4">No sightings recorded yet.</p>
+                }
               </div>
             </div>
           </div>
@@ -687,7 +662,7 @@
                      [class]="person.status === 'Family Member' ? 'bg-teal-50/40 border-teal-200' : 'bg-white border-slate-200/90'"
                      class="p-4 rounded-2xl border flex items-center justify-between hover:shadow-md transition cursor-pointer">
                   <div class="flex items-center gap-3.5">
-                    <img [src]="person.avatar" [alt]="person.name" class="w-14 h-14 rounded-2xl object-cover" />
+                    <img [src]="personAvatar(person)" [alt]="person.name" class="w-14 h-14 rounded-2xl object-cover" />
                     <div>
                       <div class="flex items-center gap-2">
                         <p class="font-display font-bold text-base text-slate-900">{{ person.name }}</p>
@@ -727,39 +702,42 @@
                 <p class="text-xs text-slate-500">Review automated perimeter AI detections and add or dismiss</p>
               </div>
               <div class="flex items-center gap-2.5">
-                <span class="px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">● 20 Unresolved</span>
-                <button (click)="navigate('add-person')" class="px-4 py-2 rounded-xl bg-[#1F5FBF] hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                <span class="px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">● {{ overview().unknown }} Unresolved</span>
+                <button (click)="openPersonForm()" class="px-4 py-2 rounded-xl bg-[#1F5FBF] hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
                   + Add Person
                 </button>
               </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              @for (unk of unknownQueue(); track unk.code) {
+              @for (unk of unknownQueue(); track unk.id) {
                 <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-4 shadow-xs">
                   <div class="flex gap-3.5">
                     <div class="w-24 h-28 rounded-xl bg-slate-900 text-white relative overflow-hidden flex items-center justify-center shrink-0">
-                      <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-[10px] font-bold">● {{ unk.cam }}</span>
-                      <div class="w-14 h-16 border-2 border-[#4FC3F7] rounded flex items-center justify-center text-[10px] font-bold text-[#4FC3F7]">
-                        {{ unk.tag }}
-                      </div>
+                      @if (unk.thumbnailUrl; as thumbnail) {
+                        <img [src]="thumbnail" [alt]="'Unknown face from sighting ' + unk.id"
+                             loading="lazy" class="h-full w-full object-cover" />
+                      } @else {
+                        <div class="px-2 text-center text-xs text-slate-300">No photo saved</div>
+                      }
+                      <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-[10px] font-bold">● {{ unk.cameraId ?? 'Webcam' }}</span>
                     </div>
                     <div class="space-y-1.5">
-                      <p class="font-display font-bold text-base text-slate-900">Unidentified {{ unk.code }}</p>
-                      <p class="text-xs text-slate-500">🕒 {{ unk.time }}</p>
-                      <p class="text-xs text-slate-500">📍 {{ unk.location }}</p>
+                      <p class="font-display font-bold text-base text-slate-900">Unidentified {{ unk.id }}</p>
+                      <p class="text-xs text-slate-500">🕒 {{ unk.time | date:'medium' }}</p>
+                      <p class="text-xs text-slate-500">📍 {{ unk.camera }}</p>
                       <div class="flex flex-wrap gap-1.5 pt-1">
-                        <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">{{ unk.match }}</span>
-                        <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">Conf: {{ unk.conf }}</span>
+                        <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Unmatched</span>
+                        <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">Distance: {{ unk.distance === null ? '—' : (unk.distance | number:'1.3-3') }}</span>
                       </div>
                     </div>
                   </div>
 
                   <div class="flex items-center gap-2">
-                    <button (click)="navigate('add-person')" class="flex-1 py-2.5 rounded-xl bg-[#1F5FBF] hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">
+                    <button (click)="openPersonForm(undefined, unk)" class="flex-1 py-2.5 rounded-xl bg-[#1F5FBF] hover:bg-blue-700 text-white text-xs font-bold cursor-pointer">
                       👤+ Add Person
                     </button>
-                    <button (click)="dismissUnknown(unk.code, 'Detection dismissed')" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold cursor-pointer">
+                    <button (click)="dismissUnknown(unk.id)" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold cursor-pointer">
                       ✕
                     </button>
                   </div>
@@ -800,6 +778,7 @@
                         {{ alert.severity }}
                       </span>
                       <span class="text-xs text-slate-500">{{ alert.time }} • {{ alert.camera }}</span>
+                      @if (alert.recipient) { <span class="text-xs text-slate-500">To {{ alert.recipient }}</span> }
                     </div>
                     @if (alert.unread) { <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> }
                   </div>
@@ -810,18 +789,20 @@
                   </div>
 
                   <div class="flex gap-2.5 pt-1">
-                    @if (alert.severity === 'critical') {
-                      <button (click)="triggerToast('Perimeter Alarm Triggered for ' + alert.camera)" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer">
+                    @if (isAdmin() && alert.severity === 'critical') {
+                      <button (click)="toggleAlarm(alert)" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer">
                         📢 Trigger Alarm
                       </button>
-                      <button (click)="navigate('live')" class="flex-1 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1F5FBF] text-xs font-bold cursor-pointer">
+                      <button (click)="watchAlertCamera(alert)" class="flex-1 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1F5FBF] text-xs font-bold cursor-pointer">
                         📹 View Live Feed
                       </button>
                     } @else {
+                      @if (isAdmin()) {
                       <button (click)="navigate('unknowns')" class="flex-1 py-2.5 rounded-xl bg-[#1F5FBF] text-white text-xs font-bold cursor-pointer">
                         🕵️ Review in Triage
                       </button>
-                      <button (click)="triggerToast('Alert dismissed')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">
+                      }
+                      <button (click)="dismissAlert(alert.id)" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">
                         ✕ Dismiss
                       </button>
                     }
@@ -833,36 +814,36 @@
         }
 
         <!-- 6. PERSON DETAIL & DETECTION HISTORY -->
-        @if (activeScreen() === 'person-detail') {
+        @if (activeScreen() === 'person-detail' && selectedPerson(); as person) {
           <div class="max-w-3xl space-y-5">
             <button (click)="navigate('records')" class="text-xs font-bold text-[#1F5FBF] hover:underline cursor-pointer">← Back to Directory</button>
 
             <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-5 shadow-xs">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div class="flex items-center gap-4">
-                  <img [src]="selectedPerson().avatar" [alt]="selectedPerson().name" class="w-16 h-16 rounded-2xl object-cover" />
+                  <img [src]="personAvatar(person)" [alt]="person.name" class="w-16 h-16 rounded-2xl object-cover" />
                   <div>
                     <div class="flex items-center gap-2">
-                      <h2 class="font-display font-bold text-xl text-slate-900">{{ selectedPerson().name }}</h2>
+                      <h2 class="font-display font-bold text-xl text-slate-900">{{ person.name }}</h2>
                       <span class="text-blue-600">✔</span>
                     </div>
-                    <p class="text-xs font-mono text-slate-500">ID: SEC-{{ selectedPerson().id }}</p>
+                    <p class="text-xs font-mono text-slate-500">ID: SEC-{{ person.id }}</p>
                     <span class="inline-block mt-1.5 px-3 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">
-                      ● {{ selectedPerson().status | uppercase }}
+                      ● {{ person.status | uppercase }}
                     </span>
                   </div>
                 </div>
                 <div class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200/70">
-                  <p class="font-bold text-slate-700">{{ selectedPerson().department }}</p>
-                  <p>Registered: Sep 10, 2022</p>
+                  <p class="font-bold text-slate-700">{{ person.department }}</p>
+                  <p>Registered: {{ person.createdAt | date:'mediumDate' }}</p>
                 </div>
               </div>
 
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <button (click)="navigate('live')" class="p-3.5 rounded-xl bg-[#1F5FBF] text-white text-xs font-bold flex flex-col items-center gap-1.5 cursor-pointer">
+                <button (click)="trace(person)" class="p-3.5 rounded-xl bg-[#1F5FBF] text-white text-xs font-bold flex flex-col items-center gap-1.5 cursor-pointer">
                   <span>🎯</span> Live Trace
                 </button>
-                <button (click)="navigate('add-person')" class="p-3.5 rounded-xl bg-blue-50 text-[#1F5FBF] text-xs font-bold flex flex-col items-center gap-1.5 cursor-pointer">
+                <button (click)="openPersonForm(person)" class="p-3.5 rounded-xl bg-blue-50 text-[#1F5FBF] text-xs font-bold flex flex-col items-center gap-1.5 cursor-pointer">
                   <span>🪪</span> Edit Info
                 </button>
                 <button (click)="navigate('grant-access')" class="p-3.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold flex flex-col items-center gap-1.5 cursor-pointer">
@@ -877,34 +858,22 @@
             <div class="space-y-3">
               <div class="flex items-center justify-between">
                 <h3 class="font-display font-bold text-base text-slate-900">Detection History</h3>
-                <span class="px-2.5 py-1 rounded-full bg-blue-50 text-[#1F5FBF] text-xs font-bold">4 Sightings Logged</span>
+                <span class="px-2.5 py-1 rounded-full bg-blue-50 text-[#1F5FBF] text-xs font-bold">{{ personHistory().length }} Sightings Logged</span>
               </div>
 
-              @for (sighting of [
-                { time: 'Today, 08:30 AM', gate: 'Entrance & Main Gate', sub: 'North Wing Turnstile B', badge: 'Normal Entry', conf: '99.4%' },
-                { time: 'Yesterday, 06:15 PM', gate: 'Main Lobby Turnstile', sub: 'Central Atrium Hub', badge: 'Exit Verified', conf: '98.7%' },
-                { time: 'Oct 12, 2023 • 09:05 AM', gate: 'Driveway North Gate', sub: 'Outer Perimeter Checkpoint 1', badge: 'Vehicle Approached', conf: '97.9%' }
-              ]; track sighting.time) {
+              @for (sighting of personHistory(); track sighting.id) {
                 <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
                   <div class="flex items-center justify-between text-xs">
-                    <span class="font-semibold text-emerald-600">● {{ sighting.time }}</span>
-                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold">{{ sighting.badge }}</span>
+                    <span class="font-semibold text-emerald-600">{{ sighting.time | date:'medium' }}</span>
+                    <span class="rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-0.5">{{ sighting.status }}</span>
                   </div>
-                  <p class="font-display font-bold text-sm text-slate-900">{{ sighting.gate }}</p>
-                  <p class="text-xs text-slate-500">{{ sighting.sub }}</p>
-                  <div class="space-y-1">
-                    <div class="flex justify-between text-xs font-semibold">
-                      <span class="text-slate-500">Match Confidence</span>
-                      <span class="text-emerald-600">{{ sighting.conf }}</span>
-                    </div>
-                    <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                      <div class="h-full bg-emerald-500 rounded-full" [style.width]="sighting.conf"></div>
-                    </div>
-                  </div>
+                  <p class="font-display font-bold text-sm text-slate-900">{{ sighting.camera }}</p>
+                  <p class="text-xs text-slate-500">Match distance {{ sighting.distance === null ? '—' : (sighting.distance | number:'1.3-3') }}</p>
                 </div>
+              } @empty {
+                <p class="text-sm text-slate-500">No sightings recorded for this person.</p>
               }
-
-              <button (click)="triggerToast('Encrypted Forensic Sighting Dossier (PDF) generated!')"
+              <button (click)="exportDossier(person)"
                       class="w-full p-4 rounded-2xl bg-white border border-slate-200 hover:border-blue-300 flex items-center justify-between text-left transition cursor-pointer">
                 <div class="flex items-center gap-3">
                   <span class="w-10 h-10 rounded-xl bg-blue-50 text-[#1F5FBF] flex items-center justify-center font-bold">⬇</span>
@@ -936,7 +905,7 @@
             <form (ngSubmit)="saveNewPerson()" class="space-y-4">
               <input type="text" [(ngModel)]="newPersonName" name="newPersonName" required placeholder="Full Name"
                      class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-[#1F5FBF]" />
-              <input type="text" [(ngModel)]="newPersonId" name="newPersonId" placeholder="ID / (CNIC / Optional)"
+              <input type="text" [(ngModel)]="newPersonId" name="newPersonId" [readOnly]="editingPerson()" placeholder="ID / (CNIC / Optional)"
                      class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-[#1F5FBF]" />
               <input type="tel" [(ngModel)]="newPersonPhone" name="newPersonPhone" placeholder="Phone Number (Optional)"
                      class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-[#1F5FBF]" />
@@ -970,7 +939,7 @@
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Notify Special Person When Detected (Optional)</label>
                 <input type="text" [(ngModel)]="newPersonAlertRecipient" name="newPersonAlertRecipient"
-                       placeholder="e.g. Ali Raza (admin@security.com) or +92 300 1234567"
+                       placeholder="Recipient name for the local inbox"
                        class="w-full px-4 py-3 rounded-xl bg-indigo-50/50 border border-indigo-200 text-sm focus:outline-none focus:border-[#1F5FBF]" />
               </div>
 
@@ -982,29 +951,29 @@
         }
 
         <!-- 8. GRANT ACCESS CLEARANCE -->
-        @if (activeScreen() === 'grant-access') {
+        @if (activeScreen() === 'grant-access' && selectedPerson(); as person) {
           <div class="max-w-2xl bg-white rounded-2xl border border-slate-200 p-6 space-y-5 shadow-xs">
             <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
               <div class="flex items-center gap-3">
-                <img [src]="selectedPerson().avatar" class="w-12 h-12 rounded-full object-cover" />
+                <img [src]="personAvatar(person)" class="w-12 h-12 rounded-full object-cover" />
                 <div>
-                  <p class="font-bold text-sm text-slate-900">{{ selectedPerson().name }}</p>
-                  <p class="text-xs text-slate-500">{{ selectedPerson().department }}</p>
+                  <p class="font-bold text-sm text-slate-900">{{ person.name }}</p>
+                  <p class="text-xs text-slate-500">{{ person.department }}</p>
                 </div>
               </div>
-              <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">Tier-3 Clearance</span>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">{{ selectedZones().length }} zones selected</span>
             </div>
 
             <div>
               <p class="text-xs font-bold text-slate-700 uppercase mb-2">Assigned Property</p>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button (click)="selectedProperty.set('Home Villa')"
+                <button (click)="selectProperty('Home Villa')"
                         [class]="selectedProperty() === 'Home Villa' ? 'border-2 border-[#1F5FBF] bg-blue-50/40' : 'border border-slate-200'"
                         class="p-4 rounded-xl text-left cursor-pointer">
                   <p class="font-bold text-sm text-slate-900">🏠 Home Villa</p>
                   <p class="text-xs text-slate-500">Sector 4A Residence</p>
                 </button>
-                <button (click)="selectedProperty.set('Corporate Office')"
+                <button (click)="selectProperty('Corporate Office')"
                         [class]="selectedProperty() === 'Corporate Office' ? 'border-2 border-[#1F5FBF] bg-blue-50/40' : 'border border-slate-200'"
                         class="p-4 rounded-xl text-left cursor-pointer">
                   <p class="font-bold text-sm text-slate-900">🏢 Corporate Office</p>
@@ -1015,16 +984,16 @@
 
             <div class="space-y-2">
               <p class="text-xs font-bold text-slate-700 uppercase">Zone Clearance</p>
-              @for (zone of ['Main Gate • Perimeter access', 'Front Door / Entrance • Keyless smart lock', 'Garage & Driveway • Vehicle roller shutter']; track zone) {
+              @for (zone of accessZones; track zone) {
                 <label class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
                   <span class="text-sm font-medium text-slate-800">{{ zone }}</span>
-                  <input type="checkbox" checked class="w-4 h-4 rounded text-[#1F5FBF]" />
+                  <input type="checkbox" [checked]="selectedZones().includes(zone)" (change)="toggleZone(zone)" class="w-4 h-4 rounded text-[#1F5FBF]" />
                 </label>
               }
             </div>
 
             <div class="flex gap-3">
-              <button (click)="triggerToast('Access clearance granted to ' + selectedPerson().name); navigate('person-detail')"
+              <button (click)="grantAccess(person)"
                       class="flex-1 py-3.5 rounded-xl bg-[#1F5FBF] hover:bg-blue-700 text-white font-bold text-sm cursor-pointer">
                 🔑 Grant Access
               </button>
@@ -1050,7 +1019,7 @@
               @for (p of people(); track p.id) {
                 <label class="p-3.5 flex items-center justify-between hover:bg-slate-50 cursor-pointer">
                   <div class="flex items-center gap-3">
-                    <img [src]="p.avatar" class="w-10 h-10 rounded-full object-cover" />
+                    <img [src]="personAvatar(p)" class="w-10 h-10 rounded-full object-cover" />
                     <div>
                       <p class="text-sm font-bold text-slate-900">{{ p.name }} <span class="text-xs font-normal text-slate-500">({{ p.status }})</span></p>
                       <p class="text-xs text-slate-400">ID: {{ p.id }}</p>
@@ -1096,7 +1065,7 @@
                      [class]="familyTargetId() === p.id ? 'border-teal-500 bg-teal-50/40' : 'border-slate-200'"
                      class="p-3.5 rounded-xl border flex items-center justify-between cursor-pointer">
                   <div class="flex items-center gap-3">
-                    <img [src]="p.avatar" class="w-10 h-10 rounded-full object-cover" />
+                    <img [src]="personAvatar(p)" class="w-10 h-10 rounded-full object-cover" />
                     <div>
                       <p class="text-sm font-bold text-slate-900">{{ p.name }}</p>
                       <p class="text-xs text-slate-500">ID: {{ p.id }} • {{ p.department }}</p>
@@ -1129,8 +1098,8 @@
               </label>
               <p class="text-[11px] text-slate-400 mt-2">Click photo to upload a new profile picture</p>
               <h2 class="font-display font-bold text-xl text-slate-900 mt-1">{{ adminName() }} ✔</h2>
-              <p class="text-xs text-slate-500">Chief Security Officer • ID: #ADM-0091</p>
-              <span class="mt-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">● MASTER ADMINISTRATOR</span>
+              <p class="text-xs text-slate-500">{{ account()?.email }}</p>
+              <span class="mt-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">{{ isAdmin() ? 'Administrator' : 'Alert recipient' }}</span>
             </div>
 
             <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4 shadow-xs">
@@ -1152,7 +1121,7 @@
                 <div class="flex items-center justify-between">
                   <div>
                     <p class="text-sm font-bold text-slate-900">🔑 Master Password</p>
-                    <p class="text-xs text-slate-500">Last updated 30 days ago • Required for high-level security actions</p>
+                    <p class="text-xs text-slate-500">Update the password used to sign in on this server.</p>
                   </div>
                   <button (click)="showMasterPasswordForm.set(!showMasterPasswordForm())"
                           class="px-3.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1F5FBF] text-xs font-bold cursor-pointer">
@@ -1179,9 +1148,21 @@
                   <p class="text-sm font-bold text-slate-900">Biometric Quick Login</p>
                   <p class="text-xs text-slate-500">FaceID & Touch Passkey</p>
                 </div>
-                <input type="checkbox" checked class="w-5 h-5 rounded text-[#1F5FBF]" />
+                <button (click)="registerPasskey()" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">Add passkey</button>
               </div>
 
+              @if (isAdmin()) {
+                <div class="space-y-2 border-t border-slate-100 pt-3">
+                  <label class="text-xs font-semibold text-slate-600">Invite an alert recipient</label>
+                  <div class="flex gap-2">
+                    <input [(ngModel)]="inviteRecipient" placeholder="Recipient name used in the alert rule"
+                      class="min-w-0 flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+                    <button (click)="createRecipientInvite()" [disabled]="!inviteRecipient.trim()"
+                      class="px-3 py-2 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold">Generate invite</button>
+                  </div>
+                  @if (inviteCode()) { <code class="block break-all select-all text-xs">{{ inviteCode() }}</code> }
+                </div>
+              }
               <button (click)="saveAdminProfile()" class="w-full py-3.5 rounded-xl bg-[#1F5FBF] hover:bg-blue-700 text-white font-bold text-sm cursor-pointer">
                 Update Account Details ✔
               </button>
@@ -1228,7 +1209,6 @@
                       <option value="1080p">1080p HD</option>
                       <option value="2K">2K QHD</option>
                       <option value="4K">4K Ultra HD</option>
-                      <option value="IR Night">IR Night Vision</option>
                     </select>
                   </div>
                 </div>
@@ -1238,6 +1218,26 @@
                   <input type="text" [(ngModel)]="newCameraZone" placeholder="e.g. North Wing Gate"
                          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-[#1F5FBF]" />
                 </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between items-center mb-1">
+                  <label for="camera-device" class="text-xs font-bold text-slate-700">Local camera device</label>
+                  <button (click)="listCameraDevices()" class="text-xs font-bold text-blue-700">List devices</button>
+                </div>
+                <select id="camera-device" [(ngModel)]="newCameraDevice" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+                  <option value="">Browser default camera</option>
+                  @for (device of cameraDevices(); track device.deviceId) {
+                    <option [value]="device.deviceId">{{ device.label }}</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label for="server-camera-index" class="text-xs font-bold text-slate-700">Monitor from the server PC</label>
+                <input id="server-camera-index" type="number" [(ngModel)]="newServerCameraIndex" min="0" max="31"
+                  placeholder="USB camera index (0 for first camera)"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
+                <p class="mt-1 text-xs text-slate-500">Leave blank to use a browser camera. A server camera monitors even when this page is closed.</p>
               </div>
 
               <div class="flex gap-2.5 pt-2">
@@ -1259,6 +1259,7 @@
 
     <!-- Mobile Bottom Navigation Bar -->
     <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-4 py-2 lg:hidden">
+      @if (isAdmin()) {
       <button (click)="navigate('dashboard')" [class]="activeScreen() === 'dashboard' ? 'text-[#1F5FBF] font-bold' : 'text-slate-500'" class="flex flex-col items-center text-[11px] gap-0.5 cursor-pointer">
         <span class="text-base">⊞</span> Dashboard
       </button>
@@ -1268,6 +1269,9 @@
       <button (click)="navigate('records')" [class]="activeScreen() === 'records' ? 'text-[#1F5FBF] font-bold' : 'text-slate-500'" class="flex flex-col items-center text-[11px] gap-0.5 cursor-pointer">
         <span class="text-base">🪪</span> Records
       </button>
+      } @else {
+        <button (click)="navigate('notifications')" class="flex flex-col items-center text-[11px] gap-0.5">Alerts</button>
+      }
       <button (click)="navigate('settings')" [class]="activeScreen() === 'settings' ? 'text-[#1F5FBF] font-bold' : 'text-slate-500'" class="flex flex-col items-center text-[11px] gap-0.5 cursor-pointer">
         <span class="text-base">⚙️</span> Settings
       </button>
