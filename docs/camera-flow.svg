@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="400" viewBox="0 0 1080 400">
+<title>Intelligent Sentinel camera and event pipeline</title>
+<rect width="1080" height="400" rx="20" fill="#0b172b"/>
+<g font-family="Arial, sans-serif" fill="#f1f5ff">
+<text x="36" y="49" font-size="27" font-weight="bold">Intelligent Sentinel</text>
+<text x="1040" y="48" text-anchor="end" font-size="16" fill="#60e5ce">CAMERA TO CONSOLE</text>
+<path d="M290 136 H326 V213 H360 M290 290 H326 V213 M720 213 H754 V136 H790 M754 213 V290 H790" fill="none" stroke="#60e5ce" stroke-width="3"/>
+<g transform="translate(32 82)"><rect width="258" height="108" rx="12" fill="#162e48" stroke="#3a607a"/><text x="18" y="32" font-size="21" font-weight="bold" fill="#60e5ce">Browser camera</text><text x="18" y="61" font-size="17">WebSocket frames</text><text x="18" y="86" font-size="17" fill="#bdd0e4">Active browser session</text></g>
+<g transform="translate(32 236)"><rect width="258" height="108" rx="12" fill="#162e48" stroke="#3a607a"/><text x="18" y="32" font-size="21" font-weight="bold" fill="#60e5ce">Server camera</text><text x="18" y="61" font-size="17">OpenCV device index</text><text x="18" y="86" font-size="17" fill="#bdd0e4">Background worker</text></g>
+<g transform="translate(360 159)"><rect width="360" height="108" rx="12" fill="#162e48" stroke="#3a607a"/><text x="18" y="32" font-size="21" font-weight="bold" fill="#60e5ce">FastAPI + Facenet512</text><text x="18" y="61" font-size="17">Detect faces and compare vectors</text><text x="18" y="86" font-size="17" fill="#bdd0e4">Confirm consecutive sightings</text></g>
+<g transform="translate(790 82)"><rect width="258" height="108" rx="12" fill="#162e48" stroke="#3a607a"/><text x="18" y="32" font-size="21" font-weight="bold" fill="#60e5ce">Live view</text><text x="18" y="61" font-size="17">Boxes and labels</text><text x="18" y="86" font-size="17" fill="#bdd0e4">Immediate feedback</text></g>
+<g transform="translate(790 236)"><rect width="258" height="108" rx="12" fill="#162e48" stroke="#3a607a"/><text x="18" y="32" font-size="21" font-weight="bold" fill="#60e5ce">PostgreSQL</text><text x="18" y="61" font-size="17">Sightings and reviews</text><text x="18" y="86" font-size="17" fill="#bdd0e4">Rule-based inbox alerts</text></g>
+<text x="540" y="381" text-anchor="middle" font-size="16">A live label can appear before a sighting is saved.</text></g></svg>

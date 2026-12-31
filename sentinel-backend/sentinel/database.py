@@ -7,7 +7,6 @@ from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Identity, REAL, Te
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
-
 load_dotenv(Path(__file__).resolve().parents[1] / '.env')
 database_url = os.getenv('DATABASE_URL')
 if not database_url:
